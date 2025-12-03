@@ -1,0 +1,53 @@
+services:
+  backend:
+    build: ./backend
+    image: airquality-backend:latest
+    container_name: airquality-backend
+    ports:
+      - "7193:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - airnet
+
+  frontend:
+    build: ./frontend
+    image: airquality-frontend:latest
+    container_name: airquality-frontend
+    ports:
+      - "5173:3000"
+    networks:
+      - airnet
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    user: root
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=24545389Ma@
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+      - ./db:/var/opt/mssql/backup
+      - ./init:/docker-entrypoint-initdb.d
+    networks:
+      - airnet
+    restart: always
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P '24545389Ma@' -C -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 30s
+    entrypoint: ["/bin/bash", "/docker-entrypoint-initdb.d/entrypoint.sh"]
+
+networks:
+  airnet:
+    driver: bridge
+
+volumes:
+  sqlserver_data:
